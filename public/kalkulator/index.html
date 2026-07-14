@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Kalkulator Malowania</title>
+    <meta name="description" content="Kalkulator wyceny usług malarskich – powierzchnia ścian i sufitu, koszt robocizny, farby oraz netto/VAT/brutto." />
+
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0369a1" />
+
+    <!-- iOS PWA -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Malowanie" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="icons/favicon-64.png" />
+
+    <style>
+        :root {
+            --brand: #0369a1;
+            --brand-dark: #0c4a6e;
+            --brand-50: #f0f9ff;
+            --brand-100: #e0f2fe;
+            --accent: #65a30d;
+            --ink: #0f172a;
+            --muted: #475569;
+            --line: #e2e8f0;
+            --card: #ffffff;
+            --bg: #eef2f6;
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            font-size: 16px;
+            line-height: 1.5;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        .app {
+            max-width: 640px;
+            margin: 0 auto;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header.app-bar {
+            background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+            color: #fff;
+            padding: calc(env(safe-area-inset-top) + 18px) 20px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        header.app-bar img { width: 40px; height: 40px; border-radius: 10px; }
+        header.app-bar h1 { font-size: 1.25rem; margin: 0; font-weight: 700; }
+        header.app-bar p { margin: 2px 0 0; font-size: 0.82rem; opacity: 0.9; }
+
+        main { padding: 16px; flex: 1; }
+
+        fieldset {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin: 0 0 16px;
+        }
+        legend {
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 0 6px;
+            color: var(--brand-dark);
+        }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+        @media (max-width: 380px) { .grid, .grid-3 { grid-template-columns: 1fr; } }
+
+        .field { display: flex; flex-direction: column; }
+        label { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+
+        input, select {
+            font-size: 16px; /* prevents iOS zoom on focus */
+            padding: 12px;
+            min-height: 48px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            background: #fff;
+            color: var(--ink);
+            width: 100%;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        input:focus-visible, select:focus-visible {
+            outline: none;
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.25);
+        }
+        select {
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%23475569' d='M1 1l5 5 5-5'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+        }
+
+        .summary {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .summary h2 { margin: 0 0 12px; font-size: 1rem; color: var(--brand-dark); }
+        .row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; font-size: 0.92rem; }
+        .row dt { color: var(--muted); }
+        .row dd { margin: 0; font-weight: 600; }
+        .row.sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; }
+        .total {
+            display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+            color: #fff; border-radius: 12px; padding: 14px 16px; margin-top: 12px;
+        }
+        .total .label { font-weight: 600; }
+        .total .value { font-size: 1.35rem; font-weight: 800; }
+
+        .install-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #ecfccb;
+            border: 1px solid #d9f99d;
+            color: #365314;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+        }
+        .install-bar.show { display: flex; }
+        .install-bar button {
+            background: var(--accent); color: #fff; border: none; border-radius: 10px;
+            padding: 10px 16px; font-weight: 700; font-size: 0.9rem; min-height: 44px; cursor: pointer;
+        }
+        .install-bar button:focus-visible { outline: 3px solid rgba(101,163,13,.4); outline-offset: 2px; }
+
+        footer { padding: 8px 16px calc(env(safe-area-inset-bottom) + 20px); text-align: center; color: var(--muted); font-size: 0.72rem; }
+
+        @media (prefers-color-scheme: dark) {
+            :root { --bg: #0b1220; --card: #111a2b; --ink: #e2e8f0; --muted: #94a3b8; --line: #1e293b; }
+            input, select { background: #0b1220; border-color: #334155; color: #e2e8f0; }
+            .install-bar { background: #1a2e05; border-color: #3f6212; color: #d9f99d; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header class="app-bar">
+            <img src="icons/icon-192.png" alt="" />
+            <div>
+                <h1>Kalkulator Malowania</h1>
+                <p>Wycena usług malarskich</p>
+            </div>
+        </header>
+
+        <main>
+            <div class="install-bar" id="installBar">
+                <span>Zainstaluj aplikację na telefonie, aby działała offline.</span>
+                <button type="button" id="installBtn">Zainstaluj</button>
+            </div>
+
+            <form id="calcForm" novalidate>
+                <fieldset>
+                    <legend>Wymiary pomieszczenia</legend>
+                    <div class="grid grid-3">
+                        <div class="field">
+                            <label for="height">Wysokość (m)</label>
+                            <input id="height" name="height" type="number" min="0" step="0.1" inputmode="decimal" value="2.6" />
+                        </div>
+                        <div class="field">
+                            <label for="length">Długość (m)</label>
+                            <input id="length" name="length" type="number" min="0" step="0.1" inputmode="decimal" value="4" />
+                        </div>
+                        <div class="field">
+                            <label for="width">Szerokość (m)</label>
+                            <input id="width" name="width" type="number" min="0" step="0.1" inputmode="decimal" value="3" />
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Robocizna i farba</legend>
+                    <div class="grid">
+                        <div class="field">
+                            <label for="labor">Stawka robocizny (zł/m²)</label>
+                            <input id="labor" name="labor" type="number" min="0" step="0.5" inputmode="decimal" value="25" />
+                        </div>
+                        <div class="field">
+                            <label for="coats">Liczba warstw</label>
+                            <input id="coats" name="coats" type="number" min="1" step="1" inputmode="numeric" value="2" />
+                        </div>
+                        <div class="field">
+                            <label for="efficiency">Wydajność farby (m²/litr)</label>
+                            <input id="efficiency" name="efficiency" type="number" min="0" step="0.5" inputmode="decimal" value="10" />
+                        </div>
+                        <div class="field">
+                            <label for="paintPrice">Cena farby (zł/litr)</label>
+                            <input id="paintPrice" name="paintPrice" type="number" min="0" step="0.5" inputmode="decimal" value="30" />
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Podatek</legend>
+                    <div class="field">
+                        <label for="vat">Stawka VAT (%)</label>
+                        <select id="vat" name="vat">
+                            <option value="23" selected>23%</option>
+                            <option value="8">8%</option>
+                            <option value="0">0% (bez VAT)</option>
+                        </select>
+                    </div>
+                </fieldset>
+            </form>
+
+            <section class="summary" aria-live="polite">
+                <h2>Podsumowanie wyceny</h2>
+                <dl style="margin:0">
+                    <div class="row"><dt>Powierzchnia ścian</dt><dd id="r-wall">–</dd></div>
+                    <div class="row"><dt>Powierzchnia sufitu</dt><dd id="r-ceiling">–</dd></div>
+                    <div class="row sep"><dt>Powierzchnia łączna</dt><dd id="r-total-area">–</dd></div>
+                    <div class="row"><dt>Zapotrzebowanie na farbę</dt><dd id="r-paint">–</dd></div>
+                    <div class="row"><dt>Koszt robocizny</dt><dd id="r-labor">–</dd></div>
+                    <div class="row"><dt>Koszt farby</dt><dd id="r-paint-cost">–</dd></div>
+                    <div class="row sep"><dt>Wartość netto</dt><dd id="r-netto">–</dd></div>
+                    <div class="row"><dt id="r-vat-label">VAT</dt><dd id="r-vat">–</dd></div>
+                </dl>
+                <div class="total">
+                    <span class="label">Razem brutto</span>
+                    <span class="value" id="r-brutto">–</span>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            Kalkulator ma charakter poglądowy. Ostateczna wycena zależy od stanu podłoża i zakresu prac.
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            var plnFmt = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
+            var numFmt = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            var pln = function (v) { return plnFmt.format(isFinite(v) ? v : 0); };
+            var m2 = function (v) { return numFmt.format(isFinite(v) ? v : 0); };
+
+            function num(id) {
+                var n = Number(document.getElementById(id).value);
+                return (isFinite(n) && n > 0) ? n : 0;
+            }
+            function set(id, text) { document.getElementById(id).textContent = text; }
+
+            function recalc() {
+                var height = num('height'), length = num('length'), width = num('width');
+                var labor = num('labor'), coats = num('coats');
+                var efficiency = num('efficiency'), paintPrice = num('paintPrice');
+                var vat = num('vat');
+
+                var wallArea = 2 * (length + width) * height;
+                var ceilingArea = length * width;
+                var totalArea = wallArea + ceilingArea;
+
+                var paintLiters = efficiency > 0 ? (totalArea * coats) / efficiency : 0;
+                var paintLitersToBuy = Math.ceil(paintLiters);
+
+                var laborCost = totalArea * labor;
+                var paintCost = paintLiters * paintPrice;
+                var netto = laborCost + paintCost;
+                var vatAmount = netto * vat / 100;
+                var brutto = netto + vatAmount;
+
+                set('r-wall', m2(wallArea) + ' m²');
+                set('r-ceiling', m2(ceilingArea) + ' m²');
+                set('r-total-area', m2(totalArea) + ' m²');
+                set('r-paint', m2(paintLiters) + ' l (do zakupu: ' + paintLitersToBuy + ' l)');
+                set('r-labor', pln(laborCost));
+                set('r-paint-cost', pln(paintCost));
+                set('r-netto', pln(netto));
+                set('r-vat-label', 'VAT (' + vat + '%)');
+                set('r-vat', pln(vatAmount));
+                set('r-brutto', pln(brutto));
+            }
+
+            document.getElementById('calcForm').addEventListener('input', recalc);
+            recalc();
+
+            // --- Install prompt (Android/Chromium) ---
+            var deferredPrompt = null;
+            var installBar = document.getElementById('installBar');
+            var installBtn = document.getElementById('installBtn');
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                deferredPrompt = e;
+                installBar.classList.add('show');
+            });
+            installBtn.addEventListener('click', function () {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.finally(function () {
+                    deferredPrompt = null;
+                    installBar.classList.remove('show');
+                });
+            });
+            window.addEventListener('appinstalled', function () {
+                installBar.classList.remove('show');
+            });
+
+            // --- Service worker (offline) ---
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('sw.js').catch(function () {});
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
